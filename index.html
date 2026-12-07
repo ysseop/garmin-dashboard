@@ -53,6 +53,18 @@ th{color:var(--mu);font-weight:600}.n{text-align:right}
 .dl{font-size:14px;font-weight:700;margin-left:8px}.dl.up{color:#ef4444}.dl.dn{color:#3b82f6}.dl.eq{color:var(--mu)}
 select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font-size:13px}
 select option{background:var(--bg2);color:var(--tx)}
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.wd{border:1px solid var(--bd);border-radius:12px;padding:9px 4px;text-align:center;font-size:12px;line-height:1.45}
+.wd.today{border-color:var(--a1);box-shadow:inset 0 0 0 1px var(--a1)}
+.wd .dn{font-weight:700;font-size:13px}.wd .cl{color:var(--mu);font-size:11px;overflow-wrap:anywhere}
+.wd .pl{margin:6px 0 4px;font-size:11px;color:var(--mu)}
+.wd .bd{font-size:11px;padding:2px 7px}.bd.none{background:var(--trk);color:var(--mu)}
+.wd .ms{margin-top:4px;font-size:11px;color:var(--mu)}
+.wd .mk{margin-top:3px;font-size:11px;font-weight:700}.mk.ok{color:var(--ok)}.mk.wn{color:var(--wn)}.mk.bad{color:var(--hot)}
+@media(max-width:560px){.wk{grid-template-columns:1fr;gap:6px}
+  .wd{display:grid;grid-template-columns:86px 1fr auto;column-gap:8px;row-gap:2px;align-items:center;text-align:left;padding:8px 12px}
+  .wd .dn{grid-area:1/1}.wd .cl{grid-area:2/1}.wd .pl{grid-area:1/2;margin:0}.wd .ms{grid-area:2/2;margin:0}
+  .wd>.bd{grid-area:1/3;justify-self:end}.wd .mk{grid-area:2/3;justify-self:end;margin:0}}
 </style>
 </head>
 <body>
@@ -73,6 +85,8 @@ select option{background:var(--bg2);color:var(--tx)}
   <div class="sub" id="sy" style="margin:-6px 2px 12px"></div>
 
   <div class="card hide" id="coachBox" style="margin-bottom:12px"><h2>AI 코칭 <span id="coachDate"></span></h2><div id="coachText" style="white-space:pre-wrap;font-size:14px;line-height:1.65"></div></div>
+
+  <div class="card" style="margin-bottom:12px"><h2>이번 주 계획 대비 실제 (팀버핏)</h2><div class="wk" id="wk"></div><div class="sub" id="wkn"></div></div>
 
   <div class="card"><h2>이번 주 해야 할 것</h2><ul class="todo" id="todo"></ul></div>
 
@@ -206,6 +220,29 @@ function render(){
   var cs=(D.coaching||[]).filter(function(x){return x&&x.text}).sort(function(a,b){return String(a.date)<String(b.date)?-1:1}),cl=cs[cs.length-1];
   $('coachBox').classList.toggle('hide',!cl);
   if(cl){$('coachDate').textContent='· '+String(cl.date).slice(0,10);$('coachText').textContent=String(cl.text).replace(/\*\*/g,'')}
+
+  // ---- 이번 주 계획 대비 실제 (팀버핏 요일별 주제: 월 3PACE / 화 BUILD / 수 CIRCUIT / 목 TRANSITION / 금 BUILD) ----
+  var WP=[['3PACE','any'],['BUILD','easy'],['CIRCUIT','hard'],['TRANSITION','hard'],['BUILD','easy']],PN={any:'상황 봐서',easy:'쉬운 날',hard:'강한 날'};
+  var VD={easy:{easy:['ok','✓ 계획대로'],mid:['wn','조금 셌어요'],hard:['bad','너무 셌어요']},hard:{hard:['ok','✓ 계획대로'],mid:['wn','조금 부족'],easy:['bad','많이 부족']}};
+  var mon=wk(now),wkb=$('wk'),today0=new Date(now);today0.setHours(0,0,0,0);wkb.textContent='';
+  var wOk=0,wDone=0,wUp=0,wDown=0;
+  WP.forEach(function(p,i){
+    var d=new Date(mon);d.setDate(d.getDate()+i);var key=ymd(d),da=acts.filter(function(a){return ymd(a.d)===key});
+    var cell=el('div','wd'+(key===ymd(now)?' today':''));
+    cell.appendChild(el('div','dn','월화수목금'[i]+' '+md(d)));cell.appendChild(el('div','cl',p[0]));cell.appendChild(el('div','pl','계획 '+PN[p[1]]));
+    if(da.length){
+      var g=da.some(function(a){return a.g==='hard'})?'hard':da.some(function(a){return a.g==='mid'})?'mid':da.some(function(a){return a.g==='easy'})?'easy':null;
+      var ans=da.filter(function(a){return a.an!=null}).map(function(a){return a.an}),hi=da.reduce(function(s,a){return s+a.hi},0);
+      cell.appendChild(el('span','bd '+(g||'none'),g?GN[g]:'등급 없음'));
+      cell.appendChild(el('div','ms','무산소 '+(ans.length?Math.max.apply(null,ans):'-')+' · 존4~5 '+Math.round(hi)+'분'));
+      wDone++;var v=g&&VD[p[1]]?VD[p[1]][g]:null;
+      if(p[1]==='any'||(v&&v[0]==='ok'))wOk++;
+      if(v){cell.appendChild(el('div','mk '+v[0],v[1]));if(p[1]==='easy'&&g!=='easy')wUp++;if(p[1]==='hard'&&g!=='hard')wDown++}
+    }else cell.appendChild(el('span','bd none',d<today0?'기록 없음':key===ymd(now)?'오늘':'예정'));
+    wkb.appendChild(cell)});
+  var wkEnd=new Date(mon);wkEnd.setDate(wkEnd.getDate()+7);
+  var wkWe=acts.filter(function(a){return a.d>=new Date(mon.getTime()+5*DAY)&&a.d<wkEnd}).length;
+  $('wkn').textContent=(wDone?'계획대로 '+wOk+' / '+wDone+'일':'이번 주 수업 기록이 아직 없어요')+(wUp?' · 쉬운 날이 세진 날 '+wUp+'일':'')+(wDown?' · 강한 날에 덜 올린 날 '+wDown+'일':'')+(wkWe?' · 주말 운동 '+wkWe+'회':'')+'. 월요일 3PACE는 컨디션에 따라 정해요.';
 
   // ---- 이번 주 해야 할 것 (규칙 기반) ----
   var todo=[],T=function(l,t){todo.push([l,t])};
