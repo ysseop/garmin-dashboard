@@ -209,7 +209,8 @@ function render(){
   var a7=acts.filter(function(a){return a.d>t7});
   var hi7=Math.round(a7.reduce(function(s,a){return s+a.hi},0));
   var hard7=a7.filter(function(a){return a.g==='hard'}).length;
-  var z2long=a7.filter(function(a){return a.g==='easy'&&a.lo>=35}).length;
+  // 쉬운 날 지키기: 최근 7일 화·금 BUILD(계획 쉬운 날) 중 실제로 쉬운 날로 끝난 횟수
+  var pe=a7.filter(function(a){var w=a.d.getDay();return(w===2||w===5)&&a.g}),peOk=pe.filter(function(a){return a.g==='easy'}).length;
   var mid7=a7.filter(function(a){return a.g==='mid'}).length;
   var hardDays={};acts.forEach(function(a){if(a.g==='hard')hardDays[ymd(a.d)]=1});
   var streak=0,dd=new Date(now);if(!hardDays[ymd(dd)])dd.setDate(dd.getDate()-1);
@@ -246,22 +247,22 @@ function render(){
 
   // ---- 이번 주 해야 할 것 (규칙 기반) ----
   var todo=[],T=function(l,t){todo.push([l,t])};
-  if(tw&&tw.trainingReadiness!=null&&tw.trainingReadiness<40)T('bad','훈련 준비도 '+tw.trainingReadiness+': 오늘은 쉬거나 존2(대화 가능한 강도) 30분 이하로.');
+  if(tw&&tw.trainingReadiness!=null&&tw.trainingReadiness<40)T('bad','훈련 준비도 '+tw.trainingReadiness+': 오늘 수업은 경쟁하지 말고 페이스를 낮춰 존2~3(134~158) 위주로. 3PACE라면 BASE로.');
   if(streak>=3)T('bad','강한 날이 '+streak+'일 연속이에요. 고강도는 2일 연속까지만, 다음 날은 쉬운 날로.');
   if(tl&&tl.acwr!=null&&tl.acwr>1.5)T('bad','부하 비율 '+tl.acwr+' (1.5 초과): 이번 주 운동량을 줄여야 부상·과로를 막아요.');
   if(tl&&tl.acwr!=null&&tl.acwr<0.8)T('wn','부하 비율 '+tl.acwr+' (0.8 미만): 체력이 떨어지는 구간이에요. 운동량을 조금 늘려도 돼요.');
-  if(tl&&tl.loadLowAerobic!=null&&tl.loadLowAerobicMin!=null&&tl.loadLowAerobic<tl.loadLowAerobicMin)T('wn','저강도 유산소 부족 (가민 4주 기준): 존2로 40분 이상 운동을 주 1~2회 넣으세요.');
-  if(tl&&tl.loadHighAerobic!=null&&tl.loadHighAerobicMin!=null&&tl.loadHighAerobic<tl.loadHighAerobicMin)T('wn','고강도 유산소 부족: 3~5분 길이 인터벌(존4)을 주 1회 넣으세요.');
-  if(tl&&tl.loadAnaerobic!=null&&tl.loadAnaerobicMin!=null&&tl.loadAnaerobic<tl.loadAnaerobicMin)T('wn','무산소 부족: 30초 이하 전력 인터벌을 주 1회 넣으세요.');
-  if(tl&&tl.loadAnaerobic!=null&&tl.loadAnaerobicMax!=null&&tl.loadAnaerobic>tl.loadAnaerobicMax)T('wn','무산소 부하가 목표보다 많아요: 전력 인터벌 횟수를 줄이고 그 자리를 존2로 바꾸세요.');
+  if(tl&&tl.loadLowAerobic!=null&&tl.loadLowAerobicMin!=null&&tl.loadLowAerobic<tl.loadLowAerobicMin)T('wn','저강도 유산소 부족 (가민 4주 기준): 화·금 BUILD 수업을 존2~3(134~158)으로 가볍게 하세요. 세트 사이에 충분히 쉬면 돼요.');
+  if(tl&&tl.loadHighAerobic!=null&&tl.loadHighAerobicMin!=null&&tl.loadHighAerobic<tl.loadHighAerobicMin)T('wn','고강도 유산소 부족: 목요일 TRANSITION에서 존4(160~166)를 길게 유지해 보세요.');
+  if(tl&&tl.loadAnaerobic!=null&&tl.loadAnaerobicMin!=null&&tl.loadAnaerobic<tl.loadAnaerobicMin)T('wn','무산소 부족: 수요일 CIRCUIT의 짧은 운동 구간을 전력으로 해 보세요. 월요일 3PACE는 SPRINT를 세게.');
+  if(tl&&tl.loadAnaerobic!=null&&tl.loadAnaerobicMax!=null&&tl.loadAnaerobic>tl.loadAnaerobicMax)T('wn','무산소 부하가 목표보다 많아요: 화·금 BUILD는 무산소 2.0 미만으로, 월요일 3PACE는 BASE·DRIVE 위주로 낮추세요.');
   if(hard7>3)T('wn','최근 7일 강한 날 '+hard7+'회: 주 2~3회면 충분해요. 나머지는 쉬운 날로.');
   if(hard7<2&&a7.length>=3)T('wn','최근 7일 강한 날 '+hard7+'회: 주 2회는 존4~5 10분 이상 또는 무산소 효과 3.0 이상까지 확실히 올리세요.');
   if(mid7>=2)T('wn','애매한 날(무산소 효과 2.0~2.9, 존4~5 10분 미만) '+mid7+'회: 강하게 할 날은 더 세게, 쉬는 날은 확실히 쉽게 나누세요.');
-  if(z2long<1)T('wn','최근 7일 존2 40분 운동 0회: 심폐 기초 체력(VO2max)을 받쳐 주는 운동이에요. 주 1회 이상 넣으세요.');
+  if(pe.length>peOk)T('wn','최근 7일 화·금 BUILD 중 쉬운 날로 끝나지 않은 날 '+(pe.length-peOk)+'회: 경쟁이 붙어도 세트 사이 충분히 쉬고, 무산소 1.8쯤부터는 속도를 낮추세요.');
   if(hi7>80)T('wn','최근 7일 존4~5 '+hi7+'분 (목표 20~60분): 고강도 시간이 많아요.');
   if(hi7<20&&hard7>=2)T('wn','강한 날 '+hard7+'회에 비해 존4~5는 '+hi7+'분뿐이에요. 인터벌 구간에서는 심박을 존4까지 확실히 올리세요.');
   if(slAvg!=null&&slAvg<7*3600)T('wn','7일 평균 수면 '+hm(slAvg)+': 7시간 이상이 목표예요. 6:30 운동이면 23시 전 취침.');
-  if(!vw.length||(now-vw[vw.length-1].d)>21*DAY)T('nu','VO2max는 야외 러닝(GPS) 기록이 있어야 가민이 갱신해요. 2주에 한 번 20분 이상 야외 러닝을 해 보세요.');
+  if(!vw.length||(now-vw[vw.length-1].d)>21*DAY)T('nu','VO2max는 야외 러닝(GPS) 기록이 있어야 가민이 갱신해요. 실내 수업만 하면 값이 그대로라 참고만 하세요.');
   if(!todo.length)T('ok','이번 주 균형이 좋아요. 지금 패턴을 유지하세요.');
   var ul=$('todo');ul.textContent='';todo.forEach(function(t){ul.appendChild(el('li',t[0],t[1]))});
 
@@ -290,7 +291,7 @@ function render(){
   else gcard(g,'nu','부하 비율','-','','동기화 후 표시돼요','목표 0.8~1.5');
   gcard(g,hi7>=20&&hi7<=60?'ok':hi7>80||hi7<10?'bad':'wn','고강도 시간 (존4~5)',hi7,'분','최근 7일 합계','목표 주 20~60분');
   gcard(g,hard7>=2&&hard7<=3&&streak<3?'ok':hard7>4||streak>=3?'bad':'wn','강한 날',hard7,'회','연속 '+streak+'일'+(mid7?' · 애매한 날 '+mid7+'회':''),'목표 주 2~3회, 연속 2일까지');
-  gcard(g,z2long>=1?'ok':'wn','존2 40분 운동',z2long,'회','최근 7일','목표 주 1~2회');
+  gcard(g,!pe.length?'nu':peOk===pe.length?'ok':peOk?'wn':'bad','쉬운 날 지키기',pe.length?peOk+' / '+pe.length:'-','회','최근 7일 화·금 BUILD','목표: 화·금 모두 쉬운 날');
   gcard(g,slAvg==null?'nu':slAvg>=7*3600?'ok':slAvg>=6.5*3600?'wn':'bad','평균 수면',slAvg!=null?r1(slAvg/3600):'-','시간','최근 7일','목표 7시간 이상');
 
   // ---- 4주 부하 균형 ----
